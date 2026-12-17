@@ -588,6 +588,12 @@ label {
 
 .field-pair .field {
   flex: 1;
+  min-width: 0;
+}
+
+/* ラベルが2行に折り返しても、隣の入力欄の下端をそろえる */
+.field-pair-end {
+  align-items: flex-end;
 }
 
 /* ---- バッジ ---- */

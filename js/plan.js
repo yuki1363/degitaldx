@@ -655,12 +655,33 @@ async function renderForm(existing, fromAnnual = false) {
     return el('div', { class: 'field' + (f.type === 'textarea' ? ' pf-full' : '') }, [el('label', {}, f.label), input]);
   };
   // 帳票入力欄は種別に関わらず表示する（工事以外の予定でも工事連絡書を出せるように）
+  // 並び（会社 → 責任者 → 担当 の順に、名前と連絡先を同じ行に隣り合わせる）:
+  //   工事業者 会社名 | 会社TEL
+  //   点検者・工事責任者 | 責任者TEL
+  //   担当者（シーバイエス担当） | 担当TEL
+  //   担当 内線
+  // 連絡先の欄は、対応する名前の欄の隣へ出す。テンプレートに無い項目は、その欄だけ単独で出る。
+  const companyBox = el('div', {});
+  const respBox = el('div', {});
+  const assigneeBox = el('div', {});
+  const SLOT_TAGS = ['会社名', '会社TEL', '責任者TEL', '担当TEL', '内線'];
+  const pairRow = (nodes) => {
+    const list = nodes.filter(Boolean);
+    return list.length ? el('div', { class: 'field-pair' }, list) : null;
+  };
   const renderPermit = () => {
-    if (permitFields.length === 0) { render(permitBox, []); return; }
-    // 開始時間/終了時間は日付の隣に表示済みなので除外。似た項目をまとめて表示する
-    const fields = permitFields.filter((f) => f.tag !== '開始時間' && f.tag !== '終了時間');
-    const inputs = fields.filter((f) => f.type !== 'check');
-    const checks = fields.filter((f) => f.type === 'check');
+    const byTag = (t) => permitFields.find((f) => f.tag === t);
+    const one = (t) => (byTag(t) ? permitInput(byTag(t)) : null);
+    render(companyBox, [pairRow([one('会社名'), one('会社TEL')])].filter(Boolean));
+    render(respBox, [el('div', { class: 'field-pair' }, [field('点検者・工事責任者', inspectorInput), one('責任者TEL')].filter(Boolean))]);
+    render(assigneeBox, [
+      el('div', { class: 'field-pair field-pair-end' }, [field('担当者（シーバイエス担当）', assigneeInput), one('担当TEL')].filter(Boolean)),
+      pairRow([one('内線')]),
+    ].filter(Boolean));
+    // 残り（特殊作業の詳細など）。開始時間/終了時間は日付の隣に表示済みなので除外
+    const rest = permitFields.filter((f) => f.tag !== '開始時間' && f.tag !== '終了時間' && !SLOT_TAGS.includes(f.tag));
+    const inputs = rest.filter((f) => f.type !== 'check');
+    const checks = rest.filter((f) => f.type === 'check');
     // 工事連絡書の入力は、ほかの入力欄と区分けしない（別の枠・見出しにしない）
     const children = [];
     if (inputs.length) children.push(el('div', { class: 'pf-grid' }, inputs.map(permitInput)));
@@ -721,8 +742,9 @@ async function renderForm(existing, fromAnnual = false) {
       cascade.lineDatalist,
       field('機器名', cascade.equipInput),
       cascade.equipDatalist,
-      field('点検者・工事責任者', inspectorInput),
-      field('担当者（シーバイエス担当）', assigneeInput),
+      companyBox,
+      respBox,
+      assigneeBox,
       field('状態', statusSelect),
       field('備考', noteInput),
       permitBox,
