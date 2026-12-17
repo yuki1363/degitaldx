@@ -620,8 +620,8 @@ async function renderForm(existing, fromAnnual = false) {
   timeStart.addEventListener('input', () => { permitValues['開始時間'] = timeStart.value; });
   const timeEnd = el('input', { type: 'time', value: permitValues['終了時間'] != null ? String(permitValues['終了時間']) : '' });
   timeEnd.addEventListener('input', () => { permitValues['終了時間'] = timeEnd.value; });
-  const inspectorInput = el('input', { type: 'text', value: existing?.inspector_name || '', placeholder: '責任者名（任意）' });
-  const assigneeInput = el('input', { type: 'text', value: existing?.assignee_name || '', placeholder: '担当者名（任意）' });
+  const inspectorInput = el('input', { type: 'text', value: existing?.inspector_name || '', placeholder: '責任者名' });
+  const assigneeInput = el('input', { type: 'text', value: existing?.assignee_name || '', placeholder: '担当者名' });
   const statusSelect = el('select', {},
     Object.entries(STATUS_LABELS).map(([value, label]) =>
       el('option', { value, selected: (existing?.status || 'pending') === value }, label)
@@ -659,7 +659,7 @@ async function renderForm(existing, fromAnnual = false) {
   //   工事業者 会社名 | 会社TEL
   //   点検者・工事責任者 | 責任者TEL
   //   担当者（シーバイエス担当） | 担当TEL
-  //   担当 内線
+  // 内線は画面に出さない（SLOT_TAGS に入れて、残りの欄にも出ないようにしている）。
   // 連絡先の欄は、対応する名前の欄の隣へ出す。テンプレートに無い項目は、その欄だけ単独で出る。
   const companyBox = el('div', {});
   const respBox = el('div', {});
@@ -672,13 +672,12 @@ async function renderForm(existing, fromAnnual = false) {
   const renderPermit = () => {
     const byTag = (t) => permitFields.find((f) => f.tag === t);
     // 画面の欄名（帳票テンプレートのラベルとは別に、この画面だけ分かりやすい名前にする）
-    const SLOT_LABELS = { 会社名: '工事業者名・会社名', 会社TEL: '連絡先TEL', 責任者TEL: '連絡先TEL', 担当TEL: '連絡先TEL', 内線: 'シーバイエス担当 内線' };
+    const SLOT_LABELS = { 会社名: '工事業者名・会社名', 会社TEL: '連絡先TEL', 責任者TEL: '連絡先TEL', 担当TEL: '連絡先TEL' };
     const one = (t) => (byTag(t) ? permitInput({ ...byTag(t), label: SLOT_LABELS[t] || byTag(t).label }) : null);
     render(companyBox, [pairRow([one('会社名'), one('会社TEL')])].filter(Boolean));
     render(respBox, [el('div', { class: 'field-pair' }, [field('工事業者名・責任者', inspectorInput), one('責任者TEL')].filter(Boolean))]);
     render(assigneeBox, [
       el('div', { class: 'field-pair' }, [field('シーバイエス担当名', assigneeInput), one('担当TEL')].filter(Boolean)),
-      pairRow([one('内線')]),
     ].filter(Boolean));
     // 残り（特殊作業の詳細など）。開始時間/終了時間は日付の隣に表示済みなので除外
     const rest = permitFields.filter((f) => f.tag !== '開始時間' && f.tag !== '終了時間' && !SLOT_TAGS.includes(f.tag));
