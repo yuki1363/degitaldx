@@ -620,7 +620,7 @@ async function renderForm(existing, fromAnnual = false) {
   timeStart.addEventListener('input', () => { permitValues['開始時間'] = timeStart.value; });
   const timeEnd = el('input', { type: 'time', value: permitValues['終了時間'] != null ? String(permitValues['終了時間']) : '' });
   timeEnd.addEventListener('input', () => { permitValues['終了時間'] = timeEnd.value; });
-  const inspectorInput = el('input', { type: 'text', value: existing?.inspector_name || '', placeholder: '点検者名（任意）' });
+  const inspectorInput = el('input', { type: 'text', value: existing?.inspector_name || '', placeholder: '責任者名（任意）' });
   const assigneeInput = el('input', { type: 'text', value: existing?.assignee_name || '', placeholder: '担当者名（任意）' });
   const statusSelect = el('select', {},
     Object.entries(STATUS_LABELS).map(([value, label]) =>
@@ -671,11 +671,13 @@ async function renderForm(existing, fromAnnual = false) {
   };
   const renderPermit = () => {
     const byTag = (t) => permitFields.find((f) => f.tag === t);
-    const one = (t) => (byTag(t) ? permitInput(byTag(t)) : null);
+    // 画面の欄名（帳票テンプレートのラベルとは別に、この画面だけ分かりやすい名前にする）
+    const SLOT_LABELS = { 会社名: '工事業者名・会社名', 会社TEL: '連絡先TEL', 責任者TEL: '連絡先TEL', 担当TEL: '連絡先TEL', 内線: 'シーバイエス担当 内線' };
+    const one = (t) => (byTag(t) ? permitInput({ ...byTag(t), label: SLOT_LABELS[t] || byTag(t).label }) : null);
     render(companyBox, [pairRow([one('会社名'), one('会社TEL')])].filter(Boolean));
-    render(respBox, [el('div', { class: 'field-pair' }, [field('点検者・工事責任者', inspectorInput), one('責任者TEL')].filter(Boolean))]);
+    render(respBox, [el('div', { class: 'field-pair' }, [field('工事業者名・責任者', inspectorInput), one('責任者TEL')].filter(Boolean))]);
     render(assigneeBox, [
-      el('div', { class: 'field-pair field-pair-end' }, [field('担当者（シーバイエス担当）', assigneeInput), one('担当TEL')].filter(Boolean)),
+      el('div', { class: 'field-pair' }, [field('シーバイエス担当名', assigneeInput), one('担当TEL')].filter(Boolean)),
       pairRow([one('内線')]),
     ].filter(Boolean));
     // 残り（特殊作業の詳細など）。開始時間/終了時間は日付の隣に表示済みなので除外
