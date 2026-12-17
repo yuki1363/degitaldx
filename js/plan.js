@@ -517,8 +517,8 @@ async function renderDetail(id, fromAnnual = false) {
                   eqStatus === 'ambiguous' ? '⚠ 同じ名前の設備が台帳に複数あるため、紐づけられません（設備名・機器名で区別してください）' : '⚠ 設備台帳に同じ名前の設備がありません（紐づいていません）'),
           ])
         : null,
-      infoRow('点検者', plan.inspector_name),
-      infoRow('担当者', plan.assignee_name),
+      infoRow('工事業者名・責任者', plan.inspector_name),
+      infoRow('シーバイエス担当名', plan.assignee_name),
       showConstructionInfo ? infoRow('時間帯', timeText) : null,
       showConstructionInfo && permitStatusEl
         ? el('div', { class: 'info-row' }, [
